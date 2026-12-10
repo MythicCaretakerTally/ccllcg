@@ -1,0 +1,186 @@
+<!-- free signals: https://194-242-56-10.sslip.io/m/gh -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>electronic-trading: execution and market-making research</title>
+<!-- GitHub Pages landing page. If the repository is renamed, update the
+     github.com/AshJha0/electronic-trading links below to match. -->
+<style>
+:root{--teal:#16697a;--green:#16a085;--ink:#1a1a2e;--muted:#556}
+body{font-family:'Segoe UI',Arial,sans-serif;margin:0;color:var(--ink);background:#f7f8fa}
+header{background:var(--teal);color:#fff;padding:3rem 2rem}
+header h1{margin:0 0 .5rem;font-size:2.2rem}
+header p{margin:0;max-width:52rem;opacity:.92;line-height:1.5}
+.wrap{max-width:64rem;margin:0 auto;padding:0 2rem}
+nav{margin-top:1.2rem}
+nav a{display:inline-block;background:var(--green);color:#fff;text-decoration:none;
+  padding:.55rem 1.1rem;margin:.25rem .6rem .25rem 0;border-radius:4px;font-weight:600}
+nav a.secondary{background:rgba(255,255,255,.15)}
+h2{color:var(--teal);border-bottom:2px solid #e3e8ec;padding-bottom:.3rem;margin-top:2.5rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(17rem,1fr));gap:1rem;margin:1.2rem 0}
+.card{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);padding:1rem 1.2rem;border-radius:4px}
+.card h3{margin:.1rem 0 .5rem;font-size:1.02rem;color:var(--teal)}
+.card p{margin:0;font-size:.9rem;color:var(--muted);line-height:1.45}
+pre{background:#10222a;color:#d7e3ea;padding:1rem 1.2rem;border-radius:4px;overflow-x:auto;
+  font-size:.85rem;line-height:1.5}
+.numbers{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);border-radius:4px;
+  padding:1rem 1.4rem;font-family:Consolas,monospace;font-size:.88rem;line-height:1.7}
+.numbers table{border-collapse:collapse}
+.numbers td{padding:.05rem 1.2rem .05rem 0;vertical-align:top}
+.numbers td:first-child{color:var(--teal);white-space:nowrap}
+.honest{background:#fff8ec;border-left:4px solid var(--green);padding:.8rem 1.2rem;
+  border-radius:4px;font-size:.92rem;line-height:1.55;margin:1.2rem 0}
+footer{margin:3rem 0 2rem;color:var(--muted);font-size:.85rem;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>electronic-trading</h1>
+    <p>A research platform for executing large orders at low cost and making markets profitably. It starts from the canonical models (Almgren-Chriss optimal execution, Avellaneda-Stoikov market making, implementation-shortfall analytics) and builds towards what decides money in practice: realistic costs, informed flow, fees and ticks, fair-value signals and post-trade measurement. Implemented in Python, C++, Rust and Java from one pinned contract, cross-checked by shared golden values in CI on Linux, Windows and macOS.</p>
+    <nav>
+      <a href="https://github.com/AshJha0/electronic-trading/blob/main/LEARN.md">Learn (guide)</a>
+      <a class="secondary" href="https://github.com/AshJha0/electronic-trading/blob/main/COOKBOOK.md">Cookbook</a>
+      <a class="secondary" href="https://github.com/AshJha0/electronic-trading/blob/main/docs/ARCHITECTURE.md">Architecture</a>
+      <a class="secondary" href="https://github.com/AshJha0/electronic-trading/blob/main/API_SPEC.md">API contract</a>
+      <a class="secondary" href="https://github.com/AshJha0/electronic-trading#references">References</a>
+      <a class="secondary" href="https://github.com/AshJha0/electronic-trading">GitHub</a>
+      <a class="secondary" href="https://ashjha0.github.io/quant-portfolio/">Quant portfolio</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <h2>Measured, not claimed</h2>
+  <p><a href="https://github.com/AshJha0/electronic-trading/actions/workflows/ci.yml"><img src="https://github.com/AshJha0/electronic-trading/actions/workflows/ci.yml/badge.svg" alt="CI status"></a> Every number below is re-checked by CI on Linux, Windows and macOS on every push.</p>
+  <div class="numbers"><table>
+    <tr><td>Cross-language parity</td><td>python 575 · cpp 191 · rust 290 · java 333 tests, 1,389 in total; every suite loads the same 120 golden cases: 19 model, 7 whole-trajectory, 15 market, 8 impact, 14 market-making, 11 TCA, 9 calibration, 8 execution, 11 placement and 18 hedging</td></tr>
+    <tr><td>Golden suite</td><td>exact cases (AC kappa / x_j / n_1 / E / Var on two parameter sets, TWAP/POV costs, A-S closed forms, both IS decompositions, the impact fit) at |actual − expected| ≤ tol·max(1, |expected|) with tol between 1e-10 and 1e-12</td></tr>
+    <tr><td>Statistical cases</td><td>Python 20,000-path Monte Carlo references stored with their standard errors; each port runs M ≥ 2000 paths on its own RNG and must satisfy |stat − ref| ≤ 4·sqrt(se_ref² + se_own²)</td></tr>
+    <tr><td>Literature check</td><td>the paper's hyperbolic closed forms for E[IS] and Var[IS] equal the discrete sums to 1e-12 in every suite (measured rel. diff 2e-16 on the liquid set)</td></tr>
+    <tr><td>Numerics</td><td>kappa via log1p(x + sqrt(x(2+x)))/tau (cancellation-free at any tau; naive acosh loses 8 digits at millisecond tau) · trajectory via exp/expm1 ratio, finite for any kappa·T (naive sinh ratio is NaN above kappa·T ≈ 710) · TWAP branch at kappa·T &lt; 1e-6</td></tr>
+    <tr><td>Pinned bounds</td><td>MAX_AC_INTERVALS / MAX_POV_INTERVALS / MAX_AS_STEPS / MAX_PATHS = 10 million, checked on the double ratio before any cast or allocation; participation &gt; 1 and non-liquidating schedules are input errors</td></tr>
+    <tr><td>Determinism</td><td>same seed ⇒ identical results within a language (numpy PCG64, C++ mt19937_64, Rust ChaCha12Rng pinned, Java SplittableRandom); cross-language agreement is statistical, never bitwise</td></tr>
+    <tr><td>Demo agreement</td><td>A-S mean fills 85.6 (Python) vs 85.2 / 85.5 / 85.3 (C++ / Rust / Java) on 2,000-path samples; MC E[IS] 1,075,336 vs closed form 1,078,215 with se 3,177</td></tr>
+  </table></div>
+
+
+  <h2>Market presets in basis points</h2>
+  <div class="numbers"><table>
+    <tr><td>US large cap</td><td>sell 5% ADV in a day: E[IS] 5.4 bps, sd 75.5 bps; A-S quotes 3.6 bps wide at the open, 1.3 bps at the close (market spread 1 bp)</td></tr>
+    <tr><td>US small cap</td><td>sell 10% ADV: E[IS] 265 bps, sd 179 bps; A-S 54 / 29 bps (market spread 25 bps)</td></tr>
+    <tr><td>US ETF</td><td>sell 1% ADV: E[IS] 0.2 bps, sd 51 bps; A-S 0.5 / 0.3 bps (market spread 0.2 bp)</td></tr>
+    <tr><td>EUR/USD</td><td>sell 5% of venue volume: E[IS] 2.4 bps, sd 26 bps; A-S 0.8 / 0.5 bps (market spread 0.45 bp)</td></tr>
+    <tr><td>Almgren-Chriss example</td><td>sell 20% ADV: E[IS] 216 bps, sd 90 bps (the paper's own parameters)</td></tr>
+    <tr><td>AAPL, fitted</td><td>NASDAQ ITCH 2019-12-30, price 289.72, spread 0.91 bp; sell 5% of NASDAQ volume: E[IS] 4.9 bps, sd 58.2 bps; A-S 1.2 / 0.5 bps</td></tr>
+    <tr><td>MSFT, fitted</td><td>same day, price 157.67, spread 0.78 bp: E[IS] 4.2 bps, sd 37.4 bps; A-S 1.9 / 0.5 bps</td></tr>
+    <tr><td>QQQ, fitted</td><td>same day, price 212.16, spread 0.55 bp: E[IS] 2.9 bps, sd 29.0 bps; A-S 0.8 / 0.3 bps</td></tr>
+    <tr><td>Caveat</td><td>the first five presets are illustrative; the fitted three rest on one day on one venue in the week after Christmas (API_SPEC §11.6); this table uses the Almgren-Chriss linear impact calibration; the pre-trade report below uses square-root impact</td></tr>
+  </table></div>
+
+  <h2>Pre-trade report (square-root impact)</h2>
+  <div class="numbers"><table>
+    <tr><td>Order</td><td>US large cap, sell 5% ADV in one day, U-shaped volume curve; square-root-law estimate 33.54 bps</td></tr>
+    <tr><td>TWAP / VWAP</td><td>34.96 / 33.77 bps expected impact, 81.6 / 79.9 bps standard deviation</td></tr>
+    <tr><td>Optimal</td><td>lambda 0: 33.77 bps, sd 79.9 bps (matches VWAP) · lambda 1e-7: 33.83 bps, sd 76.5 bps · lambda 1e-6: 36.95 bps, sd 56.6 bps · lambda 1e-5: 58.26 bps, sd 21.6 bps</td></tr>
+    <tr><td>Alpha-aware</td><td>with a 50 bps/day adverse drift the drift-aware schedule costs 52.13 bps against 57.31 bps for VWAP</td></tr>
+    <tr><td>Solver</td><td>pinned Newton method with a KKT certificate; at alpha = 1 it reproduces the Almgren-Chriss trajectory (holdings within 1e-10 of X, costs within 1e-12 relative); the Python suite cross-checks it against SciPy</td></tr>
+  </table></div>
+
+  <h2>Market making with frictions</h2>
+  <div class="numbers"><table>
+    <tr><td>Setup</td><td>US large-cap A-S preset, one-share quotes, 5-second steps, one day; dollars per day, 20,000-path Python sample; PnL = spread + fees + inventory − liquidation on every path</td></tr>
+    <tr><td>Frictionless</td><td>PnL 7.41 (spread 7.44, 1,076 fills)</td></tr>
+    <tr><td>Tick and rebate / fee</td><td>1-cent tick with a 0.2-cent rebate: 7.33; with a 0.2-cent fee: 5.00</td></tr>
+    <tr><td>Informed flow</td><td>15% informed: PnL 4.01, spread capture up to 10.25, markout −8.06; with a 60%-accurate signal: 5.00</td></tr>
+    <tr><td>Latency and GLFT</td><td>quotes 5 s stale: −23.73 a day (picked off); GLFT quotes with tick and rebate: 11.00</td></tr>
+  </table></div>
+
+  <h2>Hedged market making and risk controls</h2>
+  <div class="numbers"><table>
+    <tr><td>Setup</td><td>the informed-flow book above; hedge instrument at correlation 0.9, half a cent a share; dollars per day, 20,000-path Python reference; 5% quantile by the pinned type-7 estimator; PnL = spread + fees + inventory − liquidation + hedge PnL − hedge costs − risk costs on every path</td></tr>
+    <tr><td>Hedge, A-S quotes</td><td>mean 4.00 → 7.83, 5% quantile 1.59 → 5.59, rms skew 0.0067 → 0.0031</td></tr>
+    <tr><td>Hedge, fixed spread</td><td>mean 3.83 → 7.92, sd 25.80 → 11.39, 5% quantile −40.41 → −11.18</td></tr>
+    <tr><td>Loss and position limits</td><td>fixed spread, loss limit 5: mean 2.17, 5% quantile −5.83; position limit 10: mean 4.16, 5% quantile −5.86</td></tr>
+    <tr><td>Throttle and kill switch</td><td>A-S quotes, one update per 3 steps: −32.86 (stale quotes picked off); fixed spread, kill at 3/4 of the session: mean 3.13, 5% quantile −30.68</td></tr>
+  </table></div>
+
+  <h2>What's inside</h2>
+  <div class="grid">
+    <div class="card"><h3>Almgren-Chriss execution</h3>
+      <p>Closed-form optimal sell trajectory (<code>kappa</code>, holdings <code>x_j</code>, trades <code>n_j</code>) for linear temporary and permanent impact under an arithmetic random walk, with exact discrete <code>E[IS]</code> / <code>Var[IS]</code> sums as the single code path for optimal, TWAP, POV and hand-built schedules. <code>x_N = 0</code> is forced exactly; the <code>lambda_ra = 0</code> TWAP limit is an explicit branch.</p></div>
+    <div class="card"><h3>Frontier &amp; baselines</h3>
+      <p>Efficient-frontier sweep over a risk-aversion grid with half-life (<code>1/kappa</code>, an e-folding time) reporting; TWAP, POV and instantaneous-liquidation baselines on the same cost model; a Monte Carlo IS simulator whose mean and variance must land within 4 SE of the closed forms. Sell programs only (<code>X ≥ 0</code>); the paper's fixed cost term is omitted and documented.</p></div>
+    <div class="card"><h3>Avellaneda-Stoikov market making</h3>
+      <p>Reservation price, optimal spread <code>(2/γ)·ln(1 + γ/k)</code> and quotes; exponential arrival intensity <code>A·exp(−k·δ)</code> with thinned-Poisson fills; a simulation loop with pinned draw order, hard inventory cap, terminal liquidation penalty and an optional volatility stress after <code>T/2</code>. A fixed-spread comparison agent shares the same RNG mechanics.</p></div>
+    <div class="card"><h3>Execution analytics</h3>
+      <p>Perold (1988) implementation-shortfall decomposition into delay, trading and opportunity components for buy and sell orders (with the identity and price-shift invariance tested), participation rate, and a native two-variable OLS used to fit cost-per-share against participation on pinned RNG-free synthetic fills.</p></div>
+    <div class="card"><h3>Post-trade TCA</h3>
+      <p>Slippage against arrival, the day's VWAP, the interval VWAP of the bins the order traded in, and the close; markouts per fill and per share; per-bin participation; a Welch t-test for comparing algorithms, with the incomplete beta and Student t CDF pinned so every port gives the same p-value.</p></div>
+    <div class="card"><h3>Calibration from recorded data</h3>
+      <p>Volume curve, realised-volatility curve, spread statistics and a weighted fill-intensity fit on plain arrays; three presets and a volume curve fitted to the NASDAQ ITCH sample day 2019-12-30, with only aggregates committed.</p></div>
+    <div class="card"><h3>Execution extensions</h3>
+      <p>Transient impact with exponential resilience (Obizhaeva-Wang), its optimum from one tridiagonal solve; adaptive re-planning against the static schedule under a drift signal or partial fills; internalisation of opposite client orders.</p></div>
+    <div class="card"><h3>Market making with frictions</h3>
+      <p>The A-S quoting logic with a price grid, maker fees or rebates, stale quotes, informed traders and a fair-value signal, switched on one at a time; GLFT quotes beside A-S; every path's PnL split exactly into spread, fees, inventory and liquidation, with one-step markouts.</p></div>
+    <div class="card"><h3>Limit-order placement</h3>
+      <p>Fill probability of a resting order from its place in the queue; the choice between posting and crossing for a child order; liquidation with limit and market orders by backward induction, checked against all-market and post-then-sweep on shared paths.</p></div>
+    <div class="card"><h3>Hedged market making and risk controls</h3>
+      <p>Inventory laid off in a correlated instrument by a pinned hedge rule (band and target), quotes skewed on the risk-equivalent exposure, hedge PnL and costs in the exact attribution; a running loss limit, a position limit with flattening, a quote-rate throttle and a kill switch, read from their trigger counts and the 5% quantile.</p></div>
+    <div class="card"><h3>Golden-value testing</h3>
+      <p>Ten golden files with 120 cases (19 model, 7 whole-trajectory, 15 market, 8 impact, 11 TCA, 9 calibration, 8 execution, 14 market-making, 11 placement, 18 hedging), loaded by all four suites: deterministic cases under a relative-or-absolute tolerance of 1e-9 to 1e-12, Monte Carlo cases as reference values plus standard errors. Sample values differ across languages by design; distributions must agree.</p></div>
+    <div class="card"><h3>Property, numeric and validation tests</h3>
+      <p>Per language: trajectory monotonicity, inventory cap respected at every step, frontier monotonicity, continuity across the TWAP branch, overflow safety at <code>kappa·T &gt; 2500</code>, <code>ac_kappa_small_tau</code> at millisecond tau, and every rule in API_SPEC §6 — NaN/inf, empty grids, non-liquidating schedules, participation above 1, sizes beyond the pinned bounds.</p></div>
+    <div class="card"><h3>Error contract</h3>
+      <p>Identical rules in all four languages: Python <code>ValueError</code>, C++ <code>std::invalid_argument</code> (<code>std::domain_error</code> for the AC validity condition), Rust <code>Err(EtradeError)</code> with no panics, Java <code>IllegalArgumentException</code>; solver failures are reported separately. No function returns NaN or infinity from valid finite inputs.</p></div>
+    <div class="card"><h3>Reference papers</h3>
+      <p>Almgren &amp; Chriss (2000), <em>Journal of Risk</em>; Avellaneda &amp; Stoikov (2008), <em>Quantitative Finance</em>; Perold (1988) and Wagner &amp; Edwards (1993) for the shortfall decomposition and its naming; Guéant, Lehalle &amp; Fernandez-Tapia (2013) for the inventory-capped variant behind <code>q_max</code>; Obizhaeva &amp; Wang (2013) for transient impact; Almgren &amp; Lorenz (2007) for adaptive execution; Welch (1947) for the A/B test; MiFID II Art. 17/27, Reg NMS Rules 605/606 and SEC Rule 15c3-5 in the LEARN guide's regulatory section.</p></div>
+    <div class="card"><h3>Units and what is out of scope</h3>
+      <p><code>tau</code>, <code>dt</code>, <code>T</code> in an abstract time unit (bundled sets use one trading day); <code>sigma</code> is arithmetic (currency per share per √time); prices may go negative; AC shares are fractional, A-S fills are one unit. Ticks, fees, latency and informed flow are stylised switches in the market-making simulator, not a matching engine; the hedge instrument has a fixed, known correlation. Not covered yet: venues, lots, an order book, calendars, and any fit of the impact parameters <code>eta</code>, <code>alpha</code>, <code>gamma_p</code> and <code>Y</code> to real parent orders.</p></div>
+  </div>
+
+  <h2>Part of a wider portfolio</h2>
+  <div class="grid">
+    <div class="card"><h3><a href="https://ashjha0.github.io/quant-portfolio/" style="color:inherit">quant-portfolio</a></h3>
+      <p>The end-to-end quantitative finance portfolio this project sits alongside: 10 project
+         areas built twice each (equity + FX) in Python with C++ and Rust performance twins —
+         31 sub-projects with golden-vector cross-language validation, a 481-question learning
+         guide and a verified cookbook. <a href="https://github.com/AshJha0/quant-portfolio">GitHub&nbsp;→</a></p></div>
+    <div class="card"><h3><a href="https://ashjha0.github.io/intraday-alpha-platform/" style="color:inherit">intraday-alpha-platform</a></h3>
+      <p>A polyglot (Python/C++/Rust/Java) research-to-production intraday trading platform:
+         market data → order books → 205-feature factory → 24 alphas → validation → portfolio →
+         fail-closed risk → execution → TCA, with an adaptive drift/lifecycle layer and 1,160
+         golden-parity tests. <a href="https://github.com/AshJha0/intraday-alpha-platform">GitHub&nbsp;→</a></p></div>
+    <div class="card"><h3><a href="https://github.com/AshJha0/Quant-Finance-Library" style="color:inherit">quantfinlib</a></h3>
+      <p>A zero-dependency quantitative finance platform for the JVM — research, validation,
+         execution and connectivity, from walk-forward backtesting to a measured
+         sub-microsecond tick-to-order path, with 1,090+ tests and CI on every push.
+         <a href="https://github.com/AshJha0/Quant-Finance-Library">GitHub&nbsp;→</a></p></div>
+  </div>
+
+  <h2>Quick start</h2>
+<pre>git clone https://github.com/AshJha0/electronic-trading.git
+cd electronic-trading
+
+# Python (3.11+)
+pip install -e "python[dev]"
+python python/demo.py
+pytest python                                   # 575 tests
+
+# C++ (C++26, CMake &gt;= 3.25; GCC 14+, recent Clang, MSVC /std:c++latest, LLVM Clang on macOS)
+cmake -S cpp -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release --parallel
+ctest --test-dir build -C Release               # 191 tests
+
+# Rust (stable, MSRV 1.78)
+(cd rust &amp;&amp; cargo test --release &amp;&amp; cargo run --release --example demo)   # 290 tests
+
+# Java (JDK 25 LTS, Maven)
+(cd java &amp;&amp; mvn verify &amp;&amp; mvn -q exec:java)  # 333 tests</pre>
+
+  <footer>electronic-trading is MIT-licensed and provided without warranty — a validated reference implementation of published models, not an order-management or risk system; see the <a href="https://github.com/AshJha0/electronic-trading#readme">README</a> and <a href="https://github.com/AshJha0/electronic-trading/blob/main/LICENSE">LICENSE</a> on GitHub.</footer>
+</div>
+</body>
+</html>

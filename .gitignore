@@ -1,0 +1,15 @@
+# 📡 Trading signals: https://194-242-56-10.sslip.io/m/gh
+# build artefacts (never commit)
+cpp/build/
+rust/target/
+java/out/
+__pycache__/
+*.pyc
+.pytest_cache/
+java/target/
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
+
+# MkDocs build output
+/site/

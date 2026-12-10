@@ -1,0 +1,263 @@
+classDiagram
+    class ACParams {
+        +float total_shares
+        +int n_intervals
+        +float tau
+        +float sigma
+        +float eta
+        +float gamma_p
+        +float lambda_ra
+        +horizon() float
+        +eta_tilde() float
+        +with_lambda(lambda_ra) ACParams
+    }
+    class almgren_chriss {
+        +ac_kappa(p) float
+        +half_life(p) float
+        +characteristic_time(p) float
+        +ac_trajectory(p) array
+        +ac_trade_list(p) array
+        +twap_holdings(X, N) array
+        +pov_holdings(X, tau, V, p) array
+        +expected_cost(p, holdings) float
+        +variance_cost(p, holdings) float
+        +instantaneous_cost(p) tuple
+        +efficient_frontier(p, lambdas) FrontierPoint[]
+        +simulate_is(p, holdings, n_paths, seed) ISSimResult
+    }
+    class FrontierPoint {
+        +float lambda_ra
+        +float kappa
+        +float e_cost
+        +float var_cost
+        +float std_cost
+    }
+    class ISSimResult {
+        +float mean
+        +float var
+        +float se_mean
+        +float se_var
+        +int n_paths
+    }
+    class ASParams {
+        +float s0
+        +float sigma
+        +float horizon
+        +float dt
+        +float gamma
+        +float k
+        +float a_rate
+        +int q_max
+        +float eta_liq
+        +n_steps() int
+    }
+    class avellaneda_stoikov {
+        +reservation_price(p, s, q, t) float
+        +optimal_spread(p, t) float
+        +quotes(p, s, q, t) tuple
+        +intensity(p, delta) float
+        +fill_probability(p, delta) float
+        +average_as_spread(p) float
+        +simulate(p, n_paths, seed, agent, ...) ASSimResult
+    }
+    class ASSimResult {
+        +array pnl
+        +array rms_q_path
+        +float mean_pnl
+        +float std_pnl
+        +float sharpe
+        +float mean_abs_q
+        +float mean_max_abs_q
+        +float rms_q
+        +float mean_fills
+        +bool cap_violated
+        +se(stat) float
+    }
+    class analytics {
+        +decompose_shortfall(side, Pd, P0, PT, X, qtys, prices) ISDecomposition
+        +participation_rate(exec, mkt) float
+        +ols(x, y) OLSResult
+        +synthetic_impact_fills(n, a, b, amp) tuple
+        +estimate_impact(parts, costs) OLSResult
+    }
+    class ISDecomposition {
+        +float total
+        +float delay
+        +float trading
+        +float opportunity
+        +float executed_qty
+        +float remaining_qty
+    }
+    class OLSResult {
+        +float slope
+        +float intercept
+        +float r_squared
+        +int n_obs
+    }
+
+    class ImpactParams {
+        +float total_shares
+        +int n_intervals
+        +float tau
+        +float sigma
+        +float eta
+        +float alpha
+        +float gamma_p
+        +float lambda_ra
+        +float drift
+        +weights
+        +etas() float[]
+    }
+    class impact {
+        +impact_expected_cost(p, holdings) float
+        +impact_variance_cost(p, holdings) float
+        +vwap_holdings(X, weights) array
+        +optimal_schedule(p) ScheduleResult
+        +sqrt_law_cost_bps(daily_vol, Q, adv, y) float
+    }
+    class ScheduleResult {
+        +array holdings
+        +int horizon
+        +int iterations
+    }
+    class market {
+        +ac_params_from_market(...) ACParams
+        +as_params_from_market(...) ASParams
+        +impact_params_from_market(...) ImpactParams
+        +bps(amount, notional) float
+        +half_spread_cost(spread, X) float
+        +pretrade_report(..., lambdas) PretradeReport
+    }
+    class PretradeReport {
+        +float sqrt_law_bps
+        +float half_spread_bps
+        +PretradeRow[] rows
+    }
+
+    class tca {
+        +slippage(side, arrival, close, fills, bins) SlippageReport
+        +markouts(side, steps, qtys, mids, horizons) MarkoutResult
+        +participation(bins, qtys, volumes) ParticipationResult
+        +welch_ttest(a, b) WelchResult
+        +student_t_cdf(t, df) float
+        +betainc_reg(a, b, x) float
+        +ln_gamma(x) float
+    }
+    class calibration {
+        +volume_curve(times, sizes, t0, t1, n_bins) float[]
+        +volatility_curve(times, mids, t0, t1, n_bins) VolatilityCurve
+        +spread_stats(spreads, mids, tick) SpreadStats
+        +fill_intensity(distances, tick, n_levels, days, sides) FillIntensity
+        +FITTED_VOLUME_CURVE_13
+    }
+    class TransientParams {
+        +float total_shares
+        +int n_intervals
+        +float tau
+        +float kappa
+        +float rho
+        +float gamma_p
+        +decay() float
+    }
+    class SignalParams {
+        +float phi
+        +float signal_sd
+        +float fill_risk
+    }
+    class execution {
+        +transient_expected_cost(p, holdings) float
+        +transient_optimal_schedule(p) array
+        +replan(p, sig, holding, signal, k) array
+        +replan_coefficients(p, sig) tuple
+        +simulate_adaptive(p, sig, n_paths, seed) AdaptiveSimResult
+        +internalise(buys, sells, market inputs) InternalisationResult
+    }
+    class MMConfig {
+        +agent
+        +float tick
+        +float maker_fee
+        +int latency_steps
+        +float informed_prob
+        +float signal_accuracy
+        +float fixed_spread
+    }
+    class mm {
+        +round_to_tick(bid, ask, tick) tuple
+        +glft_half_spreads(params, q) tuple
+        +weighted_mid(bid, ask, bid_size, ask_size) float
+        +order_flow_imbalance(bid_px, bid_sz, ask_px, ask_sz) array
+        +simulate_mm(params, n_paths, seed, config) MMResult
+    }
+    class HedgeConfig {
+        +float rho
+        +float hedge_ratio
+        +float hedge_cost
+        +float hedge_threshold
+        +float hedge_target
+    }
+    class RiskConfig {
+        +float loss_limit
+        +int position_limit
+        +float flatten_penalty
+        +int throttle_updates
+        +int throttle_window
+        +int kill_step
+    }
+    class hedging {
+        +hedge_trade(q, y, hedge_ratio, threshold, target_frac) float
+        +quantile(values, p) float
+        +simulate_hedged(params, n_paths, seed, config, hedge, risk) HedgedResult
+    }
+    class LiquidationParams {
+        +int total_units
+        +int n_periods
+        +float dt
+        +float sigma
+        +float spread
+        +float kappa
+        +float p_touch
+        +float beta
+        +float phi
+    }
+    class placement {
+        +queue_fill_probability(q_ahead, size, mu, theta, horizon) float
+        +place_or_cross(size, spread, fill_prob, adverse_move, eta, alpha, weight) PlacementDecision
+        +liquidation_policy(p) LiquidationPolicy
+        +aggressive_cost(p) float
+        +simulate_liquidation(p, n_paths, seed) LiquidationSimResult
+    }
+
+    almgren_chriss ..> ACParams : validates on construction
+    almgren_chriss --> FrontierPoint
+    almgren_chriss --> ISSimResult
+    avellaneda_stoikov ..> ASParams : validates on construction
+    avellaneda_stoikov --> ASSimResult
+    analytics --> ISDecomposition
+    analytics --> OLSResult
+    impact ..> ImpactParams : validates on construction
+    impact --> ScheduleResult
+    market --> ACParams
+    market --> ASParams
+    market --> ImpactParams
+    market --> PretradeReport
+    tca --> SlippageReport
+    tca --> WelchResult
+    calibration --> FillIntensity
+    execution ..> TransientParams : validates on construction
+    execution ..> SignalParams : validates on construction
+    execution --> AdaptiveSimResult
+    execution --> InternalisationResult
+    execution --> ACParams
+    execution --> market
+    mm ..> MMConfig : validates on construction
+    mm --> ASParams
+    mm --> MMResult
+    hedging ..> HedgeConfig : validates on construction
+    hedging ..> RiskConfig : validates on construction
+    hedging --> MMConfig
+    hedging --> ASParams
+    hedging --> HedgedResult
+    placement ..> LiquidationParams : validates on construction
+    placement --> PlacementDecision
+    placement --> LiquidationPolicy
+    placement --> LiquidationSimResult
